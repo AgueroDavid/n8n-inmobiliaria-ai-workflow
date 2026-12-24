@@ -63,7 +63,9 @@ Evalúa el campo `urgencia` devuelto por Gemini y bifurca el flujo:
 ├── workflows/
 │   └── gestion-consultas-inmobiliaria.json   # Workflow de n8n sanitizado y listo para importar
 ├── assets/
-│   └── .gitkeep                              # Espacio reservado para capturas del flujo y demos
+│   ├── google-sheets.png                     # Captura del registro estructurado en Google Sheets
+│   ├── telegram-alerta.png                   # Captura de alerta prioritaria en Telegram
+│   └── gmail-acuse.png                       # Captura de acuse de recibo automático en Gmail
 ├── compose.yaml                              # Docker Compose opcional para levantar n8n localmente
 ├── .gitignore                                # Exclusión de secretos, datos locales y temporales
 └── README.md                                 # Documentación completa del proyecto
@@ -73,14 +75,20 @@ Evalúa el campo `urgencia` devuelto por Gemini y bifurca el flujo:
 
 ## Capturas y demostración
 
-> Guardá tus capturas en la carpeta `assets/` (por ejemplo `workflow.png`, `google-sheets.png`, `telegram-alerta.png`, `gmail-acuse.png`) y descomentá las líneas de abajo para mostrarlas en GitHub.
+### Registro automático en Google Sheets
+Cada consulta recibida se clasifica con Gemini y se registra en la hoja `Consultas_Inmobiliaria` con etiquetas desplegables de departamento, semáforo de urgencia y resumen generado por IA.
 
-<!--
-![Flujo completo en n8n](assets/workflow.png)
 ![Registro automático en Google Sheets](assets/google-sheets.png)
+
+### Alerta prioritaria en Telegram (Urgencia Alta)
+Cuando una incidencia se clasifica como **Alta**, el flujo deriva el caso por la salida prioritaria y notifica de inmediato al canal operativo en Telegram.
+
 ![Alerta prioritaria en Telegram](assets/telegram-alerta.png)
+
+### Acuse de recibo automático en Gmail (Urgencia Media / Baja)
+Para consultas de urgencia **Media** o **Baja**, el cliente recibe un correo personalizado con la respuesta redactada por Gemini y el detalle del registro.
+
 ![Acuse de recibo en Gmail](assets/gmail-acuse.png)
--->
 
 ---
 

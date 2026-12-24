@@ -1,0 +1,31 @@
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+*secret*.json
+client_secret*.json
+
+# Datos locales de n8n y Docker
+.n8n/
+n8n_data/
+local-files/
+*.sqlite
+*.sqlite-journal
+*.log
+
+# Archivos temporales y de Office
+~$*.xlsx
+~$*.docx
+*.tmp
+*.bak
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo

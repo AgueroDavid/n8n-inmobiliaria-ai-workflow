@@ -1,0 +1,521 @@
+{
+  "name": "Clasificador y Enrutador de Consultas - Inmobiliaria",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. Captura\nRecibe consultas e incidencias de clientes e inquilinos mediante un formulario web público.\n\n**Campos obligatorios:**\n- Nombre\n- Email\n- Propiedad\n- Mensaje",
+        "height": 440,
+        "width": 340,
+        "color": 5
+      },
+      "id": "b1000001-0000-4000-8000-000000000001",
+      "name": "Nota 1 - Captura",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        80,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Clasificación con IA\nAnaliza el mensaje con **Gemini 3.1 Flash-Lite** y fuerza una salida JSON estricta con el **Structured Output Parser**.\n\n**Salida estructurada:**\n`departamento` · `urgencia` · `resumen` · `respuesta_sugerida`",
+        "height": 640,
+        "width": 500,
+        "color": 6
+      },
+      "id": "b1000002-0000-4000-8000-000000000002",
+      "name": "Nota 2 - Clasificación con IA",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        480,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Registro en Sheets\nGuarda cada consulta junto con la fecha y la clasificación de IA en la hoja `Consultas_Inmobiliaria` para trazabilidad y métricas.",
+        "height": 440,
+        "width": 340,
+        "color": 4
+      },
+      "id": "b1000003-0000-4000-8000-000000000003",
+      "name": "Nota 3 - Registro en Sheets",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Enrutamiento y Notificaciones\nDeriva automáticamente según el nivel de urgencia:\n- **Salida 0 (Alta):** alerta inmediata por **Telegram** al equipo de guardia.\n- **Salida 1 (Media / Baja):** acuse de recibo automático por **Gmail** al cliente.",
+        "height": 560,
+        "width": 660,
+        "color": 3
+      },
+      "id": "b1000004-0000-4000-8000-000000000004",
+      "name": "Nota 4 - Enrutamiento y Notificaciones",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Consultas e Incidencias - Inmobiliaria",
+        "formDescription": "Completá el siguiente formulario para registrar tu consulta o incidencia. Nuestro equipo analizará tu caso y se comunicará a la brevedad.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Nombre",
+              "placeholder": "Ej. María González",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "placeholder": "Ej. maria.gonzalez@email.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Propiedad",
+              "placeholder": "Ej. Depto 4B - Edificio Centro",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Mensaje",
+              "fieldType": "textarea",
+              "placeholder": "Describí tu consulta o incidencia con el mayor detalle posible...",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Enviar consulta"
+        }
+      },
+      "id": "a1000001-0000-4000-8000-000000000001",
+      "name": "Formulario de Consultas",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        368
+      ],
+      "webhookId": "c1a5f1e0-1001-4a00-9000-000000000001"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analizá la siguiente consulta o incidencia recibida en el formulario de la inmobiliaria y devolvé únicamente el JSON estructurado solicitado:\n\n- Nombre del cliente/inquilino: {{ $json.Nombre }}\n- Email: {{ $json.Email }}\n- Propiedad: {{ $json.Propiedad }}\n- Mensaje: {{ $json.Mensaje }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Sos un asistente operativo experto de una inmobiliaria. Tu tarea es clasificar consultas e incidencias de clientes e inquilinos y devolver estrictamente un objeto JSON que cumpla el esquema definido.\n\nCriterios de clasificación:\n\n1. departamento (elegí exactamente uno de estos valores):\n- \"Comercial\": consultas sobre alquileres, ventas, visitas, precios, disponibilidad, reservas, renovaciones o nuevos contratos.\n- \"Mantenimiento\": reportes de averías, pérdidas de agua o gas, filtraciones, cortes eléctricos, ascensores, cerrajería, humedad o reparaciones edilicias.\n- \"Administración\": consultas sobre expensas, facturas, pagos, transferencias, recibos, depósitos en garantía, multas, consorcio o documentación contractual.\n\n2. urgencia (elegí exactamente uno de estos valores):\n- \"Alta\": emergencias de seguridad o habitabilidad (pérdida de gas, corte total de luz o agua, inundación, rotura grave, cerradura bloqueada, riesgo eléctrico o estructural) o incidencias críticas que exigen acción inmediata.\n- \"Media\": inconvenientes operativos o gestiones que requieren atención pronta sin riesgo inmediato (desperfectos menores, dudas con vencimientos cercanos, coordinación de visitas prioritarias).\n- \"Baja\": consultas informativas generales, solicitudes sin apuro o seguimiento administrativo habitual.\n\n3. resumen:\n- Redactá exactamente 1 oración clara y concreta en español resumiendo el motivo de la consulta y la propiedad.\n\n4. respuesta_sugerida:\n- Redactá una respuesta cordial, empática y clara en español dirigida al cliente por su nombre, confirmando la recepción de su mensaje sobre la propiedad mencionada e indicando que fue derivado al departamento correspondiente."
+            }
+          ]
+        }
+      },
+      "id": "a1000002-0000-4000-8000-000000000002",
+      "name": "Clasificador IA (Gemini)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        608,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "a1000003-0000-4000-8000-000000000003",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        544,
+        576
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REEMPLAZAR_CON_TU_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"departamento\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"Comercial\",\n        \"Mantenimiento\",\n        \"Administración\"\n      ],\n      \"description\": \"Departamento responsable de atender la consulta o incidencia.\"\n    },\n    \"urgencia\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"Alta\",\n        \"Media\",\n        \"Baja\"\n      ],\n      \"description\": \"Nivel de urgencia de la consulta o incidencia.\"\n    },\n    \"resumen\": {\n      \"type\": \"string\",\n      \"description\": \"Resumen claro y conciso de 1 oración en español.\"\n    },\n    \"respuesta_sugerida\": {\n      \"type\": \"string\",\n      \"description\": \"Respuesta cordial y clara en español dirigida al cliente por su nombre.\"\n    }\n  },\n  \"required\": [\n    \"departamento\",\n    \"urgencia\",\n    \"resumen\",\n    \"respuesta_sugerida\"\n  ],\n  \"additionalProperties\": false\n}"
+      },
+      "id": "a1000004-0000-4000-8000-000000000004",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "TU_GOOGLE_SHEET_URL",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Consultas_Inmobiliaria",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha": "={{ $now.toFormat('dd/MM/yyyy HH:mm') }}",
+            "Nombre": "={{ $('Formulario de Consultas').item.json.Nombre }}",
+            "Email": "={{ $('Formulario de Consultas').item.json.Email }}",
+            "Propiedad": "={{ $('Formulario de Consultas').item.json.Propiedad }}",
+            "Mensaje": "={{ $('Formulario de Consultas').item.json.Mensaje }}",
+            "Departamento": "={{ $json.output.departamento }}",
+            "Urgencia": "={{ $json.output.urgencia }}",
+            "Resumen": "={{ $json.output.resumen }}",
+            "Respuesta_Sugerida": "={{ $json.output.respuesta_sugerida }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Nombre",
+              "displayName": "Nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Propiedad",
+              "displayName": "Propiedad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Mensaje",
+              "displayName": "Mensaje",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Departamento",
+              "displayName": "Departamento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Urgencia",
+              "displayName": "Urgencia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Resumen",
+              "displayName": "Resumen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Respuesta_Sugerida",
+              "displayName": "Respuesta_Sugerida",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "a1000005-0000-4000-8000-000000000005",
+      "name": "Registrar en Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1168,
+        368
+      ],
+      "alwaysOutputData": false,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REEMPLAZAR_CON_TU_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cond-urgencia-alta",
+                    "leftValue": "={{ $('Clasificador IA (Gemini)').item.json.output.urgencia }}",
+                    "rightValue": "Alta",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Urgencia Alta"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cond-urgencia-media",
+                    "leftValue": "={{ $('Clasificador IA (Gemini)').item.json.output.urgencia }}",
+                    "rightValue": "Media",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "cond-urgencia-baja",
+                    "leftValue": "={{ $('Clasificador IA (Gemini)').item.json.output.urgencia }}",
+                    "rightValue": "Baja",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "Media o Baja"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1000006-0000-4000-8000-000000000006",
+      "name": "Enrutar por Urgencia",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1520,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "TU_TELEGRAM_CHAT_ID",
+        "text": "=🚨 ALERTA PRIORITARIA - INMOBILIARIA\n\n🏠 Propiedad: {{ $('Formulario de Consultas').item.json.Propiedad }}\n🏢 Departamento: {{ $('Clasificador IA (Gemini)').item.json.output.departamento }}\n🔴 Urgencia: {{ $('Clasificador IA (Gemini)').item.json.output.urgencia }}\n👤 Cliente: {{ $('Formulario de Consultas').item.json.Nombre }} ({{ $('Formulario de Consultas').item.json.Email }})\n\n📝 Resumen:\n{{ $('Clasificador IA (Gemini)').item.json.output.resumen }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a1000007-0000-4000-8000-000000000007",
+      "name": "Alerta Prioritaria (Telegram)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1888,
+        256
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REEMPLAZAR_CON_TU_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Formulario de Consultas').item.json.Email }}",
+        "subject": "=Recibimos tu consulta sobre {{ $('Formulario de Consultas').item.json.Propiedad }} [{{ $('Clasificador IA (Gemini)').item.json.output.departamento }}]",
+        "emailType": "text",
+        "message": "={{ $('Clasificador IA (Gemini)').item.json.output.respuesta_sugerida }}\n\n---\nDetalle de tu registro:\n• Propiedad: {{ $('Formulario de Consultas').item.json.Propiedad }}\n• Departamento asignado: {{ $('Clasificador IA (Gemini)').item.json.output.departamento }}\n• Prioridad: {{ $('Clasificador IA (Gemini)').item.json.output.urgencia }}\n\nEste es un acuse de recibo automático. En breve nuestro equipo continuará el seguimiento.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a1000008-0000-4000-8000-000000000008",
+      "name": "Acuse de Recibo (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1888,
+        464
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REEMPLAZAR_CON_TU_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Formulario de Consultas": {
+      "main": [
+        [
+          {
+            "node": "Clasificador IA (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Clasificador IA (Gemini)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Clasificador IA (Gemini)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificador IA (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Registrar en Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar en Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Enrutar por Urgencia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrutar por Urgencia": {
+      "main": [
+        [
+          {
+            "node": "Alerta Prioritaria (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Acuse de Recibo (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "America/Argentina/Tucuman"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}
